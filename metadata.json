@@ -1,0 +1,6 @@
+{
+  "name": "CodeGuard",
+  "description": "AI-powered defensive code security auditor that detects vulnerabilities, explains risks with CWE/OWASP context, and recommends safe remediated code.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

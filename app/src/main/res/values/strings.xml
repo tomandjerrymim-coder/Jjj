@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">CodeGuard</string>
+    <string name="auth_headline">Defend every commit</string>
+    <string name="auth_subtitle">Scan source code for security weaknesses, review CWE &amp; OWASP context, and get safe remediated fixes powered by AI.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_advisor">Advisor</string>
+    <string name="nav_history">History</string>
+    <string name="run_security_scan">Run Security Scan</string>
+    <string name="save_report">Save to Vault</string>
+    <string name="saved_in_vault">Saved in Vault</string>
+    <string name="defensive_notice">Defensive code auditing only — never generates exploit payloads.</string>
+</resources>

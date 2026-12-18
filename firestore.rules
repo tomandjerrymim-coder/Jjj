@@ -1,0 +1,83 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidScanReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 40 &&
+        data.scanMode in ['FULL_AUDIT', 'INJECTION_AUTH', 'SECRETS_CRYPTO'] &&
+        data.codeSnippet is string && data.codeSnippet.size() >= 1 && data.codeSnippet.size() <= 25000 &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.grade in ['A', 'B', 'C', 'D', 'F'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 2000 &&
+        data.remediatedCode is string && data.remediatedCode.size() <= 25000 &&
+        data.findings is list && data.findings.size() <= 25 &&
+        (data.findings.size() == 0 || data.findings[0] is map) &&
+        data.criticalCount is int && data.criticalCount >= 0 && data.criticalCount <= 25 &&
+        data.highCount is int && data.highCount >= 0 && data.highCount <= 25 &&
+        data.mediumCount is int && data.mediumCount >= 0 && data.mediumCount <= 25 &&
+        data.lowCount is int && data.lowCount >= 0 && data.lowCount <= 25 &&
+        data.status in ['OPEN', 'REVIEWED', 'RESOLVED'] &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/scans/{scanId} {
+      allow get: if isOwner(userId) && isValidId(scanId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(scanId) &&
+        incoming().keys().hasAll([
+          'userId', 'title', 'language', 'scanMode', 'codeSnippet',
+          'score', 'grade', 'summary', 'remediatedCode', 'findings',
+          'criticalCount', 'highCount', 'mediumCount', 'lowCount',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'title', 'language', 'scanMode', 'codeSnippet',
+          'score', 'grade', 'summary', 'remediatedCode', 'findings',
+          'criticalCount', 'highCount', 'mediumCount', 'lowCount',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidScanReport(incoming()) &&
+        incoming().userId == request.auth.uid;
+
+      allow update: if isOwner(userId) &&
+        isValidId(scanId) &&
+        isValidScanReport(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'notes', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(scanId);
+    }
+  }
+}
